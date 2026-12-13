@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "glassmorphism": {
+      "commit": "4aeef54b92e68befcc13c78474921daffb879e81",
+      "computedHash": "cfffd9c1296ce1c3801fbfa47e623d2ab577e23ebb8c48fb83fa262cd50cc2a7",
+      "skillPath": "skills/glassmorphism/SKILL.md",
+      "source": "iart-ai/web-animation-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
