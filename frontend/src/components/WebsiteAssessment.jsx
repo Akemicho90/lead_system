@@ -1,67 +1,92 @@
 import { useEffect, useRef, useState } from 'react';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
-const STORAGE_KEY = 'website_reality_check_progress';
+const STRATEGY_CALL_URL = (import.meta.env.VITE_STRATEGY_CALL_URL || '').trim();
+const CONTACT_EMAIL = (import.meta.env.VITE_CONTACT_EMAIL || 'ichoakem2@gmail.com').trim();
+const STORAGE_KEY = 'website_reality_check_progress_v2';
 
 const INITIAL_ANSWERS = {
   websiteUrl: '',
   businessType: '',
-  mainJob: '',
-  biggestProblem: [],
-  currentWebsiteStatus: '',
+  mainPurpose: '',
+  biggestProblem: '',
+  currentState: '',
   desiredOutcome: '',
   timeline: '',
   firstName: '',
   email: '',
 };
 
+const HOW_IT_WORKS = [
+  'Share your website.',
+  "I'll review it personally.",
+  'Get your findings by email.',
+];
+
+const PROBLEM_BULLETS = [
+  "Visitors aren't taking action.",
+  'Your website feels outdated.',
+  "You're struggling to get enquiries.",
+  'Your website no longer reflects your vision.',
+  "You're unsure what needs fixing.",
+];
+
 const BUSINESS_TYPES = [
-  'Service Business / Agency',
-  'Local / Brick-and-Mortar',
-  'E-commerce / Online Store',
-  'SaaS / Tech Product',
-  'Consultant / Solo Founder',
+  'E-commerce',
+  'Service business',
+  'Agency',
+  'SaaS / Technology',
+  'Professional services',
+  'Healthcare',
+  'Hospitality',
+  'Personal brand / Portfolio',
+  'Non-profit / Organisation',
   'Other',
 ];
 
-const MAIN_JOBS = [
-  'Generate leads & enquiries',
-  'Book consultations or calls',
-  'Sell products online',
-  'Build credibility & trust',
-  'Educate & inform visitors',
+const MAIN_PURPOSES = [
+  'Generate enquiries',
+  'Generate leads',
+  'Sell products',
+  'Book appointments',
+  'Build trust and credibility',
+  'Explain services',
+  'Showcase my work',
+  'Other',
 ];
 
-const PROBLEM_OPTIONS = [
-  'Mobile issues',
-  'Unclear message',
-  'Lack of trust',
+const BIGGEST_PROBLEMS = [
   'Not enough enquiries',
   "Visitors don't take action",
-  'Slow website',
   'Outdated design',
+  'Mobile issues',
+  'Slow website',
+  'Unclear messaging',
+  'Lack of trust',
+  'Not sure',
   'Nothing major',
-  'Not sure',
 ];
 
-const STATUS_OPTIONS = [
-  'I think it needs a complete rebuild',
-  'Serious usability/performance problems',
-  'Outdated',
-  'Looks okay but gets poor results',
+const CURRENT_STATES = [
   'Works well but could perform better',
+  'Looks okay but gets poor results',
+  'Outdated',
+  'Serious usability or performance problems',
+  'I think it needs a complete rebuild',
   'Not sure',
 ];
 
-const OUTCOME_OPTIONS = [
-  'More qualified enquiries',
-  'Higher visitor-to-lead conversion',
-  'Stronger trust & clearer positioning',
-  'Faster mobile experience',
-  'A fresh, modern launch',
+const DESIRED_OUTCOMES = [
+  'More enquiries',
+  'More sales',
+  'More bookings',
+  'Better-qualified leads',
+  'Better credibility',
+  'Less friction for visitors',
+  'Not sure',
 ];
 
-const TIMELINE_OPTIONS = [
+const TIMELINES = [
   'Immediately',
   'Within 30 days',
   'Within 1–3 months',
@@ -81,9 +106,8 @@ function validateUrl(url) {
 }
 
 export default function WebsiteAssessment() {
-  const [currentStep, setCurrentStep] = useState(0); // 0 = Hero, 1-7 = Questions, 8 = Lead Capture, 9 = Result
+  const [currentStep, setCurrentStep] = useState(0); // 0 = Landing, 1-7 = Questions, 8 = Email Details, 9 = Confirmation
   const [answers, setAnswers] = useState(INITIAL_ANSWERS);
-  const [result, setResult] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSlowRequest, setIsSlowRequest] = useState(false);
   const [error, setError] = useState('');
@@ -98,9 +122,6 @@ export default function WebsiteAssessment() {
           setAnswers((prev) => ({
             ...prev,
             ...(parsed.answers || {}),
-            biggestProblem: Array.isArray(parsed.answers?.biggestProblem)
-              ? parsed.answers.biggestProblem
-              : [],
           }));
           if (typeof parsed.currentStep === 'number' && parsed.currentStep >= 0 && parsed.currentStep <= 8) {
             setCurrentStep(parsed.currentStep);
@@ -129,25 +150,6 @@ export default function WebsiteAssessment() {
     setAnswers((prev) => ({ ...prev, [field]: value }));
   }
 
-  function toggleProblem(option) {
-    setError('');
-    setAnswers((prev) => {
-      const current = Array.isArray(prev.biggestProblem) ? prev.biggestProblem : [];
-      const isNeutral = option === 'Nothing major' || option === 'Not sure';
-
-      if (current.includes(option)) {
-        return { ...prev, biggestProblem: current.filter((item) => item !== option) };
-      }
-
-      if (isNeutral) {
-        return { ...prev, biggestProblem: [option] };
-      }
-
-      const filtered = current.filter((item) => item !== 'Nothing major' && item !== 'Not sure');
-      return { ...prev, biggestProblem: [...filtered, option] };
-    });
-  }
-
   function handleNext() {
     setError('');
 
@@ -156,27 +158,27 @@ export default function WebsiteAssessment() {
       return;
     }
     if (currentStep === 2 && !answers.businessType) {
-      setError('Please select your business type.');
+      setError('Please select what best describes your work or organisation.');
       return;
     }
-    if (currentStep === 3 && !answers.mainJob) {
-      setError('Please select the main job for your website.');
+    if (currentStep === 3 && !answers.mainPurpose) {
+      setError('Please select the main purpose of your website.');
       return;
     }
-    if (currentStep === 4 && (!Array.isArray(answers.biggestProblem) || answers.biggestProblem.length === 0)) {
-      setError('Please select at least one option.');
+    if (currentStep === 4 && !answers.biggestProblem) {
+      setError('Please select your biggest problem right now.');
       return;
     }
-    if (currentStep === 5 && !answers.currentWebsiteStatus) {
-      setError('Please select how your current website performs.');
+    if (currentStep === 5 && !answers.currentState) {
+      setError('Please select how you would describe your current website.');
       return;
     }
     if (currentStep === 6 && !answers.desiredOutcome) {
-      setError('Please select your desired 90-day outcome.');
+      setError('Please select what you would like a better website to achieve.');
       return;
     }
     if (currentStep === 7 && !answers.timeline) {
-      setError('Please select your timeline.');
+      setError('Please select when you would like to address this.');
       return;
     }
 
@@ -191,7 +193,6 @@ export default function WebsiteAssessment() {
   function handleReset() {
     localStorage.removeItem(STORAGE_KEY);
     setAnswers(INITIAL_ANSWERS);
-    setResult(null);
     setError('');
     setCurrentStep(0);
   }
@@ -216,23 +217,30 @@ export default function WebsiteAssessment() {
         ? answers.websiteUrl.trim()
         : `https://${answers.websiteUrl.trim()}`;
 
-      const response = await fetch(`${API_BASE_URL}/api/assess`, {
+      const response = await fetch(`${API_BASE_URL}/api/submit-review`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ...answers,
-          websiteUrl: normalizedUrl,
           firstName: answers.firstName.trim(),
           email: answers.email.trim(),
+          websiteUrl: normalizedUrl,
+          answers: {
+            websiteUrl: normalizedUrl,
+            businessType: answers.businessType,
+            mainPurpose: answers.mainPurpose,
+            biggestProblem: answers.biggestProblem,
+            currentState: answers.currentState,
+            desiredOutcome: answers.desiredOutcome,
+            timeline: answers.timeline,
+          },
         }),
       });
 
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data.message || 'Submission failed. Please try again.');
+        throw new Error(data.error || data.message || 'Failed to process submission.');
       }
 
-      setResult(data.result);
       localStorage.removeItem(STORAGE_KEY);
       setCurrentStep(9);
     } catch (err) {
@@ -247,33 +255,73 @@ export default function WebsiteAssessment() {
     }
   }
 
+  const strategyCallHref =
+    STRATEGY_CALL_URL ||
+    `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Strategy Call — Website Reality Check')}`;
+
   return (
     <div className="assessment-container">
       {currentStep >= 1 && currentStep <= 7 && (
         <div className="progress-wrap">
           <div className="progress-meta">
-            <span>Step {currentStep} of 7</span>
-            <span>{Math.round((currentStep / 7) * 100)}%</span>
+            <span>Let&apos;s get to know your website.</span>
+            <span>{currentStep} of 7</span>
           </div>
-          <div className="progress-track" role="progressbar" aria-valuenow={currentStep} aria-valuemin={1} aria-valuemax={7}>
+          <div
+            className="progress-track"
+            role="progressbar"
+            aria-valuenow={currentStep}
+            aria-valuemin={1}
+            aria-valuemax={7}
+          >
             <div className="progress-fill" style={{ width: `${(currentStep / 7) * 100}%` }} />
           </div>
         </div>
       )}
 
       {currentStep === 0 && (
-        <div className="assess-step">
-          <span className="assess-eyebrow">Diagnostic &middot; 7 Quick Questions</span>
-          <h1 id="request-heading" className="form-title">
-            Website Reality Check
-          </h1>
-          <p className="form-subtitle">
-            Find out in 60 seconds whether your current website needs light refinements, targeted
-            conversion fixes, or a strategic rebuild.
-          </p>
-          <button type="button" className="cta-button" onClick={() => setCurrentStep(1)}>
-            Start Reality Check
-          </button>
+        <div className="landing-flow">
+          <div className="assess-step">
+            <span className="assess-eyebrow">WEBSITE REALITY CHECK</span>
+            <h1 id="request-heading" className="form-title">
+              Does your website need a fresh start?
+            </h1>
+            <p className="form-subtitle">
+              Find out what&apos;s working, what&apos;s not, and what needs to change.
+            </p>
+            <button type="button" className="cta-button" onClick={() => setCurrentStep(1)}>
+              Get My Website Reviewed
+            </button>
+            <p className="hero-microcopy">Free &middot; Takes 2 minutes</p>
+          </div>
+
+          <div className="landing-divider" aria-hidden="true" />
+
+          <div className="landing-section">
+            <h2 className="section-heading">Three simple steps.</h2>
+            <ol className="steps-list">
+              {HOW_IT_WORKS.map((step, index) => (
+                <li key={step} className="steps-item">
+                  <span className="step-num">{index + 1}</span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <div className="landing-divider" aria-hidden="true" />
+
+          <div className="landing-section">
+            <h2 className="section-heading">Is your website doing enough?</h2>
+            <ul className="problem-list">
+              {PROBLEM_BULLETS.map((bullet) => (
+                <li key={bullet} className="problem-item">
+                  <span className="problem-dot" aria-hidden="true" />
+                  <span>{bullet}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       )}
 
@@ -285,14 +333,14 @@ export default function WebsiteAssessment() {
             handleNext();
           }}
         >
-          <h2 className="assess-question">What is your website URL?</h2>
-          <p className="assess-hint">We&apos;ll tailor the diagnostic and audit summary to your site.</p>
+          <h2 className="assess-question">What&apos;s your website URL?</h2>
           <div className="field-group">
             <label className="field-label" htmlFor="assess-url">
               Website URL
             </label>
             <input
               id="assess-url"
+              name="websiteUrl"
               type="text"
               inputMode="url"
               className="field-input"
@@ -320,8 +368,12 @@ export default function WebsiteAssessment() {
 
       {currentStep === 2 && (
         <div className="assess-step">
-          <h2 className="assess-question">What type of business do you run?</h2>
-          <div className="option-list" role="radiogroup" aria-label="Business type">
+          <h2 className="assess-question">What best describes your work or organisation?</h2>
+          <div
+            className="option-list option-list--grid"
+            role="radiogroup"
+            aria-label="Work or organisation"
+          >
             {BUSINESS_TYPES.map((option) => (
               <button
                 key={option}
@@ -353,16 +405,20 @@ export default function WebsiteAssessment() {
 
       {currentStep === 3 && (
         <div className="assess-step">
-          <h2 className="assess-question">What is the main job your website needs to do?</h2>
-          <div className="option-list" role="radiogroup" aria-label="Main job">
-            {MAIN_JOBS.map((option) => (
+          <h2 className="assess-question">What&apos;s the main purpose of your website?</h2>
+          <div
+            className="option-list option-list--grid"
+            role="radiogroup"
+            aria-label="Main purpose"
+          >
+            {MAIN_PURPOSES.map((option) => (
               <button
                 key={option}
                 type="button"
                 role="radio"
-                aria-checked={answers.mainJob === option}
-                className={`option-card ${answers.mainJob === option ? 'option-card--selected' : ''}`}
-                onClick={() => handleAnswer('mainJob', option)}
+                aria-checked={answers.mainPurpose === option}
+                className={`option-card ${answers.mainPurpose === option ? 'option-card--selected' : ''}`}
+                onClick={() => handleAnswer('mainPurpose', option)}
               >
                 {option}
               </button>
@@ -386,24 +442,24 @@ export default function WebsiteAssessment() {
 
       {currentStep === 4 && (
         <div className="assess-step">
-          <h2 className="assess-question">What is the biggest problem with your website?</h2>
-          <p className="assess-hint">Select all that apply.</p>
-          <div className="option-list option-list--grid" role="group" aria-label="Biggest problems">
-            {PROBLEM_OPTIONS.map((option) => {
-              const selected =
-                Array.isArray(answers.biggestProblem) && answers.biggestProblem.includes(option);
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={selected}
-                  className={`option-card ${selected ? 'option-card--selected' : ''}`}
-                  onClick={() => toggleProblem(option)}
-                >
-                  {option}
-                </button>
-              );
-            })}
+          <h2 className="assess-question">What&apos;s your biggest problem right now?</h2>
+          <div
+            className="option-list option-list--grid"
+            role="radiogroup"
+            aria-label="Biggest problem"
+          >
+            {BIGGEST_PROBLEMS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                role="radio"
+                aria-checked={answers.biggestProblem === option}
+                className={`option-card ${answers.biggestProblem === option ? 'option-card--selected' : ''}`}
+                onClick={() => handleAnswer('biggestProblem', option)}
+              >
+                {option}
+              </button>
+            ))}
           </div>
           {error && (
             <div className="status-banner status-banner--error" role="alert">
@@ -424,17 +480,15 @@ export default function WebsiteAssessment() {
       {currentStep === 5 && (
         <div className="assess-step">
           <h2 className="assess-question">How would you describe your current website?</h2>
-          <div className="option-list" role="radiogroup" aria-label="Current website status">
-            {STATUS_OPTIONS.map((option) => (
+          <div className="option-list" role="radiogroup" aria-label="Current website state">
+            {CURRENT_STATES.map((option) => (
               <button
                 key={option}
                 type="button"
                 role="radio"
-                aria-checked={answers.currentWebsiteStatus === option}
-                className={`option-card ${
-                  answers.currentWebsiteStatus === option ? 'option-card--selected' : ''
-                }`}
-                onClick={() => handleAnswer('currentWebsiteStatus', option)}
+                aria-checked={answers.currentState === option}
+                className={`option-card ${answers.currentState === option ? 'option-card--selected' : ''}`}
+                onClick={() => handleAnswer('currentState', option)}
               >
                 {option}
               </button>
@@ -458,17 +512,19 @@ export default function WebsiteAssessment() {
 
       {currentStep === 6 && (
         <div className="assess-step">
-          <h2 className="assess-question">What would a successful result look like in 90 days?</h2>
-          <div className="option-list" role="radiogroup" aria-label="Desired outcome">
-            {OUTCOME_OPTIONS.map((option) => (
+          <h2 className="assess-question">What would you like a better website to achieve?</h2>
+          <div
+            className="option-list option-list--grid"
+            role="radiogroup"
+            aria-label="Desired outcome"
+          >
+            {DESIRED_OUTCOMES.map((option) => (
               <button
                 key={option}
                 type="button"
                 role="radio"
                 aria-checked={answers.desiredOutcome === option}
-                className={`option-card ${
-                  answers.desiredOutcome === option ? 'option-card--selected' : ''
-                }`}
+                className={`option-card ${answers.desiredOutcome === option ? 'option-card--selected' : ''}`}
                 onClick={() => handleAnswer('desiredOutcome', option)}
               >
                 {option}
@@ -493,9 +549,9 @@ export default function WebsiteAssessment() {
 
       {currentStep === 7 && (
         <div className="assess-step">
-          <h2 className="assess-question">What is your timeline for addressing this?</h2>
+          <h2 className="assess-question">When would you like to address this?</h2>
           <div className="option-list" role="radiogroup" aria-label="Timeline">
-            {TIMELINE_OPTIONS.map((option) => (
+            {TIMELINES.map((option) => (
               <button
                 key={option}
                 type="button"
@@ -526,10 +582,9 @@ export default function WebsiteAssessment() {
 
       {currentStep === 8 && (
         <form className="assess-step" onSubmit={handleSubmit}>
-          <span className="assess-eyebrow">Final Step</span>
-          <h2 className="assess-question">See your Website Reality Check result</h2>
+          <h2 className="assess-question">Where should I send your review?</h2>
           <p className="assess-hint">
-            Enter your name and email to unlock your score and personalized recommendation.
+            I&apos;ll personally assess your website and email you my findings and recommendations.
           </p>
 
           <div className="field-group">
@@ -552,7 +607,7 @@ export default function WebsiteAssessment() {
 
           <div className="field-group">
             <label className="field-label" htmlFor="assess-email">
-              Email
+              Email address
             </label>
             <input
               id="assess-email"
@@ -587,13 +642,17 @@ export default function WebsiteAssessment() {
               {isLoading ? (
                 <>
                   <span className="spinner" aria-hidden="true" />
-                  <span>Analyzing your website responses...</span>
+                  <span>Submitting for review…</span>
                 </>
               ) : (
-                <span>Get My Result</span>
+                <span>Submit for Review</span>
               )}
             </button>
           </div>
+
+          <p className="privacy-note">
+            Your details will only be used for your website review and related follow-up.
+          </p>
 
           {isLoading && isSlowRequest && (
             <p className="cold-start-note" role="status" aria-live="polite">
@@ -603,25 +662,40 @@ export default function WebsiteAssessment() {
         </form>
       )}
 
-      {currentStep === 9 && result && (
-        <div className="result-state" role="status" aria-live="polite">
-          <div className="result-header">
-            <span className={`result-badge result-badge--${result.category.toLowerCase()}`}>
-              {result.category}
-            </span>
-            <span className="result-score">Impact score: {result.score} pts</span>
+      {currentStep === 9 && (
+        <div className="success-state" role="status" aria-live="polite">
+          <div className="success-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M5 13l4 4L19 7"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </div>
-          <h2 className="result-headline">{result.headline}</h2>
-          <div className="result-block">
-            <span className="result-label">What this means</span>
-            <p className="result-copy">{result.whatItMeans}</p>
+          <h2 className="success-title">Your website is on my review list.</h2>
+          <p className="success-copy">
+            Your submission has been received. I&apos;ll review your website and send my findings to
+            your email. Keep an eye on your inbox.
+          </p>
+
+          <div className="final-cta-card">
+            <h3 className="final-cta-heading">Your website deserves a closer look.</h3>
+            <p className="final-cta-copy">Let&apos;s find the right way forward.</p>
+            <a
+              className="cta-button cta-link"
+              href={strategyCallHref}
+              target={STRATEGY_CALL_URL ? '_blank' : undefined}
+              rel={STRATEGY_CALL_URL ? 'noreferrer' : undefined}
+            >
+              Book a Strategy Call
+            </a>
           </div>
-          <div className="result-block">
-            <span className="result-label">Bottom line</span>
-            <p className="result-copy">{result.conclusion}</p>
-          </div>
-          <button type="button" className="cta-button" onClick={handleReset}>
-            Retake Reality Check
+
+          <button type="button" className="secondary-button" onClick={handleReset}>
+            Submit another website
           </button>
         </div>
       )}

@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createApp } from '../src/server.js';
 import { calculateAssessmentScore, validateAssessmentPayload } from '../src/assessWebsite.js';
-import { formatAssessmentEmail, formatLeadEmail, sendViaBrevo } from '../src/mailer.js';
+import {
+  formatAssessmentEmail,
+  formatLeadEmail,
+  formatReviewSubmissionEmail,
+  sendViaBrevo,
+} from '../src/mailer.js';
+import { calculateTriage, validateReviewSubmission } from '../src/utils/scoring.js';
 import { validateLeadPayload } from '../src/validateLead.js';
 
 async function startTestServer(app) {
@@ -314,6 +320,97 @@ test('POST /api/assess returns 200 with score result and dispatches email', asyn
     const formatted = formatAssessmentEmail(calls[0].assessment, calls[0].result);
     assert.match(formatted.subject, /IMPROVE/);
     assert.match(formatted.text, /Unclear message, Lack of trust/);
+  } finally {
+    server.close();
+  }
+});
+
+test('calculateTriage classifies KEEP, IMPROVE, and REBUILD silently', () => {
+  assert.deepEqual(
+    calculateTriage({
+      biggestProblem: 'Outdated design',
+      currentState: 'Works well but could perform better',
+    }),
+    { score: 2, category: 'KEEP' }
+  );
+
+  assert.deepEqual(
+    calculateTriage({
+      biggestProblem: 'Not enough enquiries',
+      currentState: 'Outdated',
+    }),
+    { score: 4, category: 'IMPROVE' }
+  );
+
+  assert.deepEqual(
+    calculateTriage({
+      biggestProblem: 'Mobile issues',
+      currentState: 'I think it needs a complete rebuild',
+    }),
+    { score: 7, category: 'REBUILD' }
+  );
+});
+
+test('POST /api/submit-review validates, hides triage from client, and emails Abdul Tech Guy', async () => {
+  const sent = [];
+  const app = createApp({
+    dispatchReview: async (submission, triage) => {
+      sent.push({ submission, triage });
+    },
+  });
+  const { server, baseUrl } = await startTestServer(app);
+  try {
+    const badRes = await fetch(`${baseUrl}/api/submit-review`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: baseUrl },
+      body: JSON.stringify({ firstName: '', email: 'bad', websiteUrl: '' }),
+    });
+    assert.equal(badRes.status, 400);
+
+    const validation = validateReviewSubmission({
+      firstName: 'Sam',
+      email: 'sam@acme.com',
+      websiteUrl: 'acme.com',
+      answers: {
+        businessType: 'Agency',
+        mainPurpose: 'Generate leads',
+        biggestProblem: 'Unclear messaging',
+        currentState: 'Serious usability or performance problems',
+        desiredOutcome: 'Better-qualified leads',
+        timeline: 'Immediately',
+      },
+    });
+    assert.equal(validation.valid, true);
+    assert.equal(validation.data.websiteUrl, 'https://acme.com/');
+
+    const res = await fetch(`${baseUrl}/api/submit-review`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: baseUrl },
+      body: JSON.stringify({
+        firstName: 'Sam',
+        email: 'sam@acme.com',
+        websiteUrl: 'acme.com',
+        answers: {
+          businessType: 'Agency',
+          mainPurpose: 'Generate leads',
+          biggestProblem: 'Unclear messaging',
+          currentState: 'Serious usability or performance problems',
+          desiredOutcome: 'Better-qualified leads',
+          timeline: 'Immediately',
+        },
+      }),
+    });
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.equal(json.success, true);
+    assert.equal(json.message, 'Your website is on my review list.');
+    assert.equal(json.triage, undefined);
+    assert.equal(sent.length, 1);
+    assert.deepEqual(sent[0].triage, { score: 6, category: 'REBUILD' });
+
+    const mail = formatReviewSubmissionEmail(sent[0].submission, sent[0].triage);
+    assert.match(mail.subject, /HIGH PRIORITY/);
+    assert.match(mail.text, /REBUILD \(6 pts\)/);
   } finally {
     server.close();
   }

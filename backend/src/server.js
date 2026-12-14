@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express from 'express';
 import { calculateAssessmentScore, validateAssessmentPayload } from './assessWebsite.js';
-import { sendAssessmentEmail, sendLeadEmail } from './mailer.js';
+import { sendAssessmentEmail, sendLeadEmail, sendReviewSubmissionEmail } from './mailer.js';
+import { calculateTriage, validateReviewSubmission } from './utils/scoring.js';
 import { validateLeadPayload } from './validateLead.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -15,6 +16,7 @@ const DEFAULT_FRONTEND_DIST = path.resolve(__dirname, '../../frontend/dist');
 export function createApp({
   dispatchEmail = sendLeadEmail,
   dispatchAssessment = sendAssessmentEmail,
+  dispatchReview = sendReviewSubmissionEmail,
   frontendDistDir = DEFAULT_FRONTEND_DIST,
 } = {}) {
   const app = express();
@@ -105,6 +107,34 @@ export function createApp({
       return res.status(500).json({
         success: false,
         message: 'Unable to complete your assessment right now. Please try again shortly.',
+      });
+    }
+  });
+
+  app.post('/api/submit-review', async (req, res) => {
+    const validation = validateReviewSubmission(req.body);
+    if (!validation.valid) {
+      return res.status(400).json({
+        success: false,
+        error: validation.message,
+        message: validation.message,
+      });
+    }
+
+    const triage = calculateTriage(validation.data.answers);
+
+    try {
+      await dispatchReview(validation.data, triage);
+      return res.status(200).json({
+        success: true,
+        message: 'Your website is on my review list.',
+      });
+    } catch (error) {
+      console.error('Failed to dispatch review submission:', error.message);
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to process submission.',
+        message: 'Unable to submit your review right now. Please try again shortly.',
       });
     }
   });

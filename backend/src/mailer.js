@@ -117,6 +117,63 @@ export function formatLeadEmail(lead) {
   return { subject, text, html };
 }
 
+export function formatReviewSubmissionEmail(submission, triage) {
+  const submittedAt = new Date().toISOString();
+  const a = submission.answers || {};
+  const priorityHint =
+    triage.category === 'REBUILD' && (a.timeline === 'Immediately' || a.timeline === 'Within 30 days')
+      ? 'HIGH PRIORITY'
+      : triage.category;
+
+  const rows = [
+    ['Triage Category', `${triage.category} (${triage.score} pts)`],
+    ['First Name', submission.firstName],
+    ['Email', submission.email],
+    ['Website URL', submission.websiteUrl],
+    ['Work / Organisation', a.businessType || 'Not specified'],
+    ['Main Purpose', a.mainPurpose || 'Not specified'],
+    ['Biggest Problem', a.biggestProblem || 'Not specified'],
+    ['Current Website', a.currentState || 'Not specified'],
+    ['Desired Achievement', a.desiredOutcome || 'Not specified'],
+    ['Timeline', a.timeline || 'Not specified'],
+  ];
+
+  const subject = `[${priorityHint}] Website Reality Check: ${submission.websiteUrl}`;
+
+  const text = [
+    `Website Reality Check — Silent Triage: ${triage.category} (${triage.score} pts)`,
+    '============================================================',
+    ...rows.map(([label, val]) => `${label}: ${val}`),
+    `Submitted At: ${submittedAt}`,
+  ].join('\n');
+
+  const tableRowsHtml = rows
+    .map(([label, val], idx) => {
+      const border = idx < rows.length - 1 ? 'border-bottom: 1px solid #f3f4f6;' : '';
+      return `<tr>
+        <td style="padding: 9px 0; color: #6b7280; width: 165px; vertical-align: top; ${border}">${escapeHtml(label)}</td>
+        <td style="padding: 9px 0; font-weight: 500; ${border}">${escapeHtml(val)}</td>
+      </tr>`;
+    })
+    .join('');
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; color: #111827; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;">
+      <div style="background: #0b0c0c; padding: 20px 24px; border-bottom: 3px solid #d4f800;">
+        <h2 style="margin: 0; font-size: 18px; color: #ffffff; font-weight: 600;">New Website Review Request — ${escapeHtml(triage.category)} (${escapeHtml(triage.score)} pts)</h2>
+      </div>
+      <div style="padding: 24px;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+          ${tableRowsHtml}
+        </table>
+        <p style="margin: 20px 0 0; font-size: 12px; color: #9ca3af;">Submitted at ${escapeHtml(submittedAt)} via Abdul Tech Guy — Website Reality Check.</p>
+      </div>
+    </div>
+  `.trim();
+
+  return { subject, text, html };
+}
+
 export function formatAssessmentEmail(assessment, result) {
   const submittedAt = new Date().toISOString();
   const problemsText =
@@ -273,5 +330,15 @@ export async function sendAssessmentEmail(assessment, result) {
     text,
     html,
     replyTo: { email: assessment.email, name: assessment.firstName },
+  });
+}
+
+export async function sendReviewSubmissionEmail(submission, triage) {
+  const { subject, text, html } = formatReviewSubmissionEmail(submission, triage);
+  return dispatchEmailPayload({
+    subject,
+    text,
+    html,
+    replyTo: { email: submission.email, name: submission.firstName },
   });
 }

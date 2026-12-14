@@ -146,7 +146,7 @@ body {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 480px;
+  max-width: 540px;
   display: flex;
   flex-direction: column;
   border-radius: 26px;
@@ -762,25 +762,218 @@ body {
   color: rgba(248, 250, 252, 0.82);
 }
 
+/* Abdul Tech Guy landing sections */
+.landing-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hero-microcopy {
+  margin: -4px 0 0;
+  font-size: 0.78rem;
+  color: rgba(248, 250, 252, 0.62);
+  text-align: center;
+}
+
+.landing-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.landing-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.section-heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: #ffffff;
+}
+
+.steps-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.steps-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+  color: rgba(248, 250, 252, 0.85);
+}
+
+.step-num {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: rgba(216, 251, 15, 0.14);
+  border: 1px solid rgba(216, 251, 15, 0.35);
+  color: var(--lime-primary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.problem-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.problem-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.86rem;
+  color: rgba(248, 250, 252, 0.78);
+}
+
+.problem-dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--lime-primary);
+}
+
+.privacy-note {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  color: rgba(248, 250, 252, 0.6);
+  text-align: center;
+  line-height: 1.4;
+}
+
+.final-cta-card {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.final-cta-heading {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.final-cta-copy {
+  margin: 0 0 4px;
+  font-size: 0.86rem;
+  color: rgba(248, 250, 252, 0.75);
+}
+
+.cta-link {
+  text-decoration: none;
+}
+
 /* Minimal translucent footer */
 .site-footer {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 480px;
+  max-width: 540px;
   margin-top: 24px;
   padding-top: 14px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.footer-text {
+.footer-brand {
   margin: 0;
-  font-size: 0.78rem;
-  font-weight: 400;
-  color: rgba(248, 250, 252, 0.62);
-  letter-spacing: -0.005em;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: rgba(248, 250, 252, 0.86);
+}
+
+.footer-links {
+  margin: 0;
+  font-size: 0.76rem;
+  color: rgba(248, 250, 252, 0.58);
+}
+
+.footer-link,
+.footer-link-btn {
+  border: none;
+  padding: 0;
+  background: transparent;
+  color: rgba(248, 250, 252, 0.72);
+  font-family: inherit;
+  font-size: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.footer-link:hover,
+.footer-link-btn:hover {
+  color: var(--lime-primary);
+}
+
+/* Privacy modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 420px;
+  border-radius: 20px;
+  padding: 24px;
+  background: rgba(24, 25, 26, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.modal-copy {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: rgba(248, 250, 252, 0.78);
 }
 
 /* Responsive mobile layout */
