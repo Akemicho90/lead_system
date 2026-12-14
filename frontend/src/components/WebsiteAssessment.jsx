@@ -80,7 +80,7 @@ function validateUrl(url) {
   }
 }
 
-export default function WebsiteAssessment({ onNavigateHome }) {
+export default function WebsiteAssessment() {
   const [currentStep, setCurrentStep] = useState(0); // 0 = Hero, 1-7 = Questions, 8 = Lead Capture, 9 = Result
   const [answers, setAnswers] = useState(INITIAL_ANSWERS);
   const [result, setResult] = useState(null);
@@ -273,9 +273,6 @@ export default function WebsiteAssessment({ onNavigateHome }) {
           </p>
           <button type="button" className="cta-button" onClick={() => setCurrentStep(1)}>
             Start Reality Check
-          </button>
-          <button type="button" className="text-link-button" onClick={onNavigateHome}>
-            Already know you want a full audit? Send a direct request &rarr;
           </button>
         </div>
       )}
@@ -623,10 +620,7 @@ export default function WebsiteAssessment({ onNavigateHome }) {
             <span className="result-label">Bottom line</span>
             <p className="result-copy">{result.conclusion}</p>
           </div>
-          <button type="button" className="cta-button" onClick={onNavigateHome}>
-            Request a Free Website Audit
-          </button>
-          <button type="button" className="secondary-button" onClick={handleReset}>
+          <button type="button" className="cta-button" onClick={handleReset}>
             Retake Reality Check
           </button>
         </div>
