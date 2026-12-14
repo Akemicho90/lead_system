@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createApp } from '../src/server.js';
-import { formatLeadEmail } from '../src/mailer.js';
+import { formatLeadEmail, sendViaBrevo } from '../src/mailer.js';
 import { validateLeadPayload } from '../src/validateLead.js';
 
 async function startTestServer(app) {
@@ -183,5 +183,55 @@ test('GET / serves built frontend index.html when present', async () => {
     assert.match(body, /<!doctype html>/i);
   } finally {
     server.close();
+  }
+});
+
+test('sendViaBrevo posts expected HTTPS payload with sender, to, cc, and replyTo', async () => {
+  const prevEnv = {
+    BREVO_API_KEY: process.env.BREVO_API_KEY,
+    EMAIL_FROM: process.env.EMAIL_FROM,
+    LEAD_TO_EMAIL: process.env.LEAD_TO_EMAIL,
+    LEAD_CC_EMAIL: process.env.LEAD_CC_EMAIL,
+  };
+
+  process.env.BREVO_API_KEY = 'xkeysib-test-key';
+  process.env.EMAIL_FROM = 'Lead System <sender@example.com>';
+  process.env.LEAD_TO_EMAIL = 'first@example.com';
+  process.env.LEAD_CC_EMAIL = 'second@example.com';
+
+  let capturedRequest = null;
+  try {
+    const result = await sendViaBrevo(
+      {
+        name: 'Jane Doe',
+        email: 'jane@acme.com',
+        businessName: 'Acme Co',
+        websiteUrl: 'https://acme.com',
+      },
+      {
+        fetchImpl: async (url, init) => {
+          capturedRequest = { url, init };
+          return new Response(JSON.stringify({ messageId: '<test-id@brevo>' }), {
+            status: 201,
+            headers: { 'content-type': 'application/json' },
+          });
+        },
+      }
+    );
+
+    assert.equal(result.messageId, '<test-id@brevo>');
+    assert.equal(capturedRequest.url, 'https://api.brevo.com/v3/smtp/email');
+    assert.equal(capturedRequest.init.headers['api-key'], 'xkeysib-test-key');
+    const body = JSON.parse(capturedRequest.init.body);
+    assert.deepEqual(body.sender, { name: 'Lead System', email: 'sender@example.com' });
+    assert.deepEqual(body.to, [{ email: 'first@example.com' }]);
+    assert.deepEqual(body.cc, [{ email: 'second@example.com' }]);
+    assert.deepEqual(body.replyTo, { email: 'jane@acme.com', name: 'Jane Doe' });
+    assert.match(body.subject, /New Lead Audit Request: Acme Co/);
+  } finally {
+    for (const [k, v] of Object.entries(prevEnv)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
   }
 });

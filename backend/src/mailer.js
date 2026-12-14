@@ -9,7 +9,26 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
-function getMailerConfig() {
+function parseEmailAddress(raw) {
+  const trimmed = String(raw || '').trim().replace(/^["']|["']$/g, '');
+  const match = trimmed.match(/^(?:"?([^"<]+)"?\s*)?<([^>\s]+@[^>\s]+)>$/);
+  if (match) {
+    const name = match[1]?.trim();
+    const email = match[2].trim();
+    return name ? { name, email } : { email };
+  }
+  return { email: trimmed };
+}
+
+function parseEmailList(raw) {
+  return String(raw || '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map(parseEmailAddress);
+}
+
+function getSmtpConfig() {
   const host = process.env.SMTP_HOST || 'smtp.gmail.com';
   const port = Number(process.env.SMTP_PORT || 465);
   const secure =
@@ -24,7 +43,7 @@ function getMailerConfig() {
   const from = process.env.EMAIL_FROM || user;
 
   if (!user || !pass) {
-    throw new Error('Missing SMTP_USER or SMTP_PASS environment variables.');
+    throw new Error('Missing BREVO_API_KEY (or SMTP_USER/SMTP_PASS) environment variables.');
   }
 
   if (!to) {
@@ -35,7 +54,7 @@ function getMailerConfig() {
 }
 
 export function createTransporter() {
-  const cfg = getMailerConfig();
+  const cfg = getSmtpConfig();
   return nodemailer.createTransport({
     host: cfg.host,
     port: cfg.port,
@@ -98,8 +117,60 @@ export function formatLeadEmail(lead) {
   return { subject, text, html };
 }
 
+export async function sendViaBrevo(lead, { fetchImpl = fetch } = {}) {
+  const apiKey = process.env.BREVO_API_KEY?.trim();
+  const senderRaw =
+    process.env.BREVO_SENDER_EMAIL || process.env.EMAIL_FROM || process.env.SMTP_USER;
+  const toList = parseEmailList(process.env.LEAD_TO_EMAIL);
+  const ccList = parseEmailList(process.env.LEAD_CC_EMAIL);
+
+  if (!apiKey) {
+    throw new Error('Missing BREVO_API_KEY environment variable.');
+  }
+  if (!senderRaw) {
+    throw new Error('Missing BREVO_SENDER_EMAIL or EMAIL_FROM environment variable.');
+  }
+  if (toList.length === 0) {
+    throw new Error('Missing LEAD_TO_EMAIL environment variable.');
+  }
+
+  const sender = parseEmailAddress(senderRaw);
+  const { subject, text, html } = formatLeadEmail(lead);
+
+  const payload = {
+    sender,
+    to: toList,
+    ...(ccList.length > 0 ? { cc: ccList } : {}),
+    replyTo: { email: lead.email, name: lead.name },
+    subject,
+    htmlContent: html,
+    textContent: text,
+  };
+
+  const response = await fetchImpl('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'content-type': 'application/json',
+      'api-key': apiKey,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text().catch(() => '');
+    throw new Error(`Brevo API error (${response.status}): ${errorText || response.statusText}`);
+  }
+
+  return response.json().catch(() => ({ ok: true }));
+}
+
 export async function sendLeadEmail(lead) {
-  const cfg = getMailerConfig();
+  if (process.env.BREVO_API_KEY?.trim()) {
+    return sendViaBrevo(lead);
+  }
+
+  const cfg = getSmtpConfig();
   const transporter = createTransporter();
   const { subject, text, html } = formatLeadEmail(lead);
 

@@ -46,4 +46,4 @@ In your Render Web Service (`https://lead-system-hqxs.onrender.com`):
   ```bash
   npm start --prefix backend
   ```
-- **Environment Variables:** `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `LEAD_TO_EMAIL`, `LEAD_CC_EMAIL` (and optionally `ALLOWED_ORIGIN` if you also allow an external domain).
+- **Environment Variables:** `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` (a sender email verified in Brevo, e.g. `"Lead System <you@gmail.com>"`), `LEAD_TO_EMAIL`, `LEAD_CC_EMAIL` (and optionally `ALLOWED_ORIGIN` if you also allow an external domain). *(Brevo sends over HTTPS port 443, avoiding Render Free tier's outbound SMTP block on ports 25/465/587.)*
