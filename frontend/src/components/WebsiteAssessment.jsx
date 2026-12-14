@@ -17,12 +17,6 @@ const INITIAL_ANSWERS = {
   email: '',
 };
 
-const HOW_IT_WORKS = [
-  'Share your website.',
-  "I'll review it personally.",
-  'Get your findings by email.',
-];
-
 const PROBLEM_BULLETS = [
   "Visitors aren't taking action.",
   'Your website feels outdated.',
@@ -293,20 +287,6 @@ export default function WebsiteAssessment() {
               Get My Website Reviewed
             </button>
             <p className="hero-microcopy">Free &middot; Takes 2 minutes</p>
-          </div>
-
-          <div className="landing-divider" aria-hidden="true" />
-
-          <div className="landing-section">
-            <h2 className="section-heading">Three simple steps.</h2>
-            <ol className="steps-list">
-              {HOW_IT_WORKS.map((step, index) => (
-                <li key={step} className="steps-item">
-                  <span className="step-num">{index + 1}</span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ol>
           </div>
 
           <div className="landing-divider" aria-hidden="true" />
