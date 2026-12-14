@@ -117,7 +117,67 @@ export function formatLeadEmail(lead) {
   return { subject, text, html };
 }
 
-export async function sendViaBrevo(lead, { fetchImpl = fetch } = {}) {
+export function formatAssessmentEmail(assessment, result) {
+  const submittedAt = new Date().toISOString();
+  const problemsText =
+    Array.isArray(assessment.biggestProblem) && assessment.biggestProblem.length > 0
+      ? assessment.biggestProblem.join(', ')
+      : assessment.biggestProblem || 'Not specified';
+
+  const rows = [
+    ['First Name', assessment.firstName],
+    ['Email', assessment.email],
+    ['Website URL', assessment.websiteUrl],
+    ['Business Type', assessment.businessType || 'Not specified'],
+    ['Main Job', assessment.mainJob || 'Not specified'],
+    ['Biggest Problem(s)', problemsText],
+    ['Current Status', assessment.currentWebsiteStatus || 'Not specified'],
+    ['Desired Outcome', assessment.desiredOutcome || 'Not specified'],
+    ['Timeline', assessment.timeline || 'Not specified'],
+    ['Diagnostic Score', `${result.score} pts (${result.category})`],
+  ];
+
+  const subject = `Website Reality Check (${result.category}): ${assessment.websiteUrl}`;
+
+  const text = [
+    `Website Reality Check — ${result.category} (${result.score} pts)`,
+    '================================================',
+    ...rows.map(([label, val]) => `${label}: ${val}`),
+    '',
+    `Headline: ${result.headline}`,
+    `Summary:  ${result.conclusion}`,
+    `Submitted At: ${submittedAt}`,
+  ].join('\n');
+
+  const tableRowsHtml = rows
+    .map(([label, val], idx) => {
+      const border = idx < rows.length - 1 ? 'border-bottom: 1px solid #f3f4f6;' : '';
+      return `<tr>
+        <td style="padding: 9px 0; color: #6b7280; width: 150px; vertical-align: top; ${border}">${escapeHtml(label)}</td>
+        <td style="padding: 9px 0; font-weight: 500; ${border}">${escapeHtml(val)}</td>
+      </tr>`;
+    })
+    .join('');
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; color: #111827; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;">
+      <div style="background: #0b0c0c; padding: 20px 24px; border-bottom: 3px solid #d4f800;">
+        <h2 style="margin: 0; font-size: 18px; color: #ffffff; font-weight: 600;">Website Reality Check: ${escapeHtml(result.category)} (${escapeHtml(result.score)} pts)</h2>
+      </div>
+      <div style="padding: 24px;">
+        <p style="margin: 0 0 16px; font-size: 14px; color: #374151;"><strong>${escapeHtml(result.headline)}</strong></p>
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+          ${tableRowsHtml}
+        </table>
+        <p style="margin: 20px 0 0; font-size: 12px; color: #9ca3af;">Submitted at ${escapeHtml(submittedAt)} via Website Reality Check.</p>
+      </div>
+    </div>
+  `.trim();
+
+  return { subject, text, html };
+}
+
+async function sendViaBrevoPayload({ subject, text, html, replyTo }, { fetchImpl = fetch } = {}) {
   const apiKey = process.env.BREVO_API_KEY?.trim();
   const senderRaw =
     process.env.BREVO_SENDER_EMAIL || process.env.EMAIL_FROM || process.env.SMTP_USER;
@@ -135,13 +195,12 @@ export async function sendViaBrevo(lead, { fetchImpl = fetch } = {}) {
   }
 
   const sender = parseEmailAddress(senderRaw);
-  const { subject, text, html } = formatLeadEmail(lead);
 
   const payload = {
     sender,
     to: toList,
     ...(ccList.length > 0 ? { cc: ccList } : {}),
-    replyTo: { email: lead.email, name: lead.name },
+    replyTo,
     subject,
     htmlContent: html,
     textContent: text,
@@ -165,22 +224,54 @@ export async function sendViaBrevo(lead, { fetchImpl = fetch } = {}) {
   return response.json().catch(() => ({ ok: true }));
 }
 
-export async function sendLeadEmail(lead) {
+async function dispatchEmailPayload({ subject, text, html, replyTo }, options = {}) {
   if (process.env.BREVO_API_KEY?.trim()) {
-    return sendViaBrevo(lead);
+    return sendViaBrevoPayload({ subject, text, html, replyTo }, options);
   }
 
   const cfg = getSmtpConfig();
   const transporter = createTransporter();
-  const { subject, text, html } = formatLeadEmail(lead);
 
   return transporter.sendMail({
     from: cfg.from,
     to: cfg.to,
     ...(cfg.cc ? { cc: cfg.cc } : {}),
-    replyTo: lead.email,
+    replyTo: replyTo.email,
     subject,
     text,
     html,
+  });
+}
+
+export async function sendViaBrevo(lead, options = {}) {
+  const { subject, text, html } = formatLeadEmail(lead);
+  return sendViaBrevoPayload(
+    {
+      subject,
+      text,
+      html,
+      replyTo: { email: lead.email, name: lead.name },
+    },
+    options
+  );
+}
+
+export async function sendLeadEmail(lead) {
+  const { subject, text, html } = formatLeadEmail(lead);
+  return dispatchEmailPayload({
+    subject,
+    text,
+    html,
+    replyTo: { email: lead.email, name: lead.name },
+  });
+}
+
+export async function sendAssessmentEmail(assessment, result) {
+  const { subject, text, html } = formatAssessmentEmail(assessment, result);
+  return dispatchEmailPayload({
+    subject,
+    text,
+    html,
+    replyTo: { email: assessment.email, name: assessment.firstName },
   });
 }

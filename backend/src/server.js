@@ -4,7 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express from 'express';
-import { sendLeadEmail } from './mailer.js';
+import { calculateAssessmentScore, validateAssessmentPayload } from './assessWebsite.js';
+import { sendAssessmentEmail, sendLeadEmail } from './mailer.js';
 import { validateLeadPayload } from './validateLead.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -13,6 +14,7 @@ const DEFAULT_FRONTEND_DIST = path.resolve(__dirname, '../../frontend/dist');
 
 export function createApp({
   dispatchEmail = sendLeadEmail,
+  dispatchAssessment = sendAssessmentEmail,
   frontendDistDir = DEFAULT_FRONTEND_DIST,
 } = {}) {
   const app = express();
@@ -77,6 +79,32 @@ export function createApp({
       return res.status(500).json({
         success: false,
         message: 'Unable to send your request right now. Please try again shortly.',
+      });
+    }
+  });
+
+  app.post('/api/assess', async (req, res) => {
+    const validation = validateAssessmentPayload(req.body);
+    if (!validation.valid) {
+      return res.status(400).json({
+        success: false,
+        message: validation.message,
+      });
+    }
+
+    const result = calculateAssessmentScore(validation.data);
+
+    try {
+      await dispatchAssessment(validation.data, result);
+      return res.status(200).json({
+        success: true,
+        result,
+      });
+    } catch (error) {
+      console.error('Failed to dispatch assessment email:', error.message);
+      return res.status(500).json({
+        success: false,
+        message: 'Unable to complete your assessment right now. Please try again shortly.',
       });
     }
   });

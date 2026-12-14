@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createApp } from '../src/server.js';
-import { formatLeadEmail, sendViaBrevo } from '../src/mailer.js';
+import { calculateAssessmentScore, validateAssessmentPayload } from '../src/assessWebsite.js';
+import { formatAssessmentEmail, formatLeadEmail, sendViaBrevo } from '../src/mailer.js';
 import { validateLeadPayload } from '../src/validateLead.js';
 
 async function startTestServer(app) {
@@ -233,5 +234,87 @@ test('sendViaBrevo posts expected HTTPS payload with sender, to, cc, and replyTo
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
     }
+  }
+});
+
+test('calculateAssessmentScore classifies KEEP, IMPROVE, and REBUILD thresholds', () => {
+  const keep = calculateAssessmentScore({
+    biggestProblem: ['Outdated design'],
+    currentWebsiteStatus: 'Works well but could perform better',
+    timeline: 'Just researching for now',
+  });
+  assert.equal(keep.score, 2);
+  assert.equal(keep.category, 'KEEP');
+
+  const improve = calculateAssessmentScore({
+    biggestProblem: ['Mobile issues'],
+    currentWebsiteStatus: 'Serious usability/performance problems',
+    timeline: 'Within 30 days',
+  });
+  assert.equal(improve.score, 8);
+  assert.equal(improve.category, 'IMPROVE');
+
+  const rebuild = calculateAssessmentScore({
+    biggestProblem: ['Mobile issues', 'Lack of trust'],
+    currentWebsiteStatus: 'I think it needs a complete rebuild',
+    timeline: 'Immediately',
+  });
+  assert.equal(rebuild.score, 12);
+  assert.equal(rebuild.category, 'REBUILD');
+});
+
+test('validateAssessmentPayload normalizes URL and rejects missing required fields', () => {
+  const bad = validateAssessmentPayload({ firstName: '', email: 'invalid', websiteUrl: '' });
+  assert.equal(bad.valid, false);
+
+  const ok = validateAssessmentPayload({
+    firstName: 'Alex',
+    email: 'alex@acme.com',
+    websiteUrl: 'acme.com',
+    biggestProblem: ['Slow website'],
+  });
+  assert.equal(ok.valid, true);
+  assert.equal(ok.data.websiteUrl, 'https://acme.com/');
+});
+
+test('POST /api/assess returns 200 with score result and dispatches email', async () => {
+  const calls = [];
+  const app = createApp({
+    dispatchAssessment: async (assessment, result) => {
+      calls.push({ assessment, result });
+    },
+  });
+  const { server, baseUrl } = await startTestServer(app);
+  try {
+    const res = await fetch(`${baseUrl}/api/assess`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: baseUrl,
+      },
+      body: JSON.stringify({
+        websiteUrl: 'example.com',
+        businessType: 'Service Business / Agency',
+        mainJob: 'Generate leads & enquiries',
+        biggestProblem: ['Unclear message', 'Lack of trust'],
+        currentWebsiteStatus: 'Outdated',
+        desiredOutcome: 'More qualified enquiries',
+        timeline: 'Within 30 days',
+        firstName: 'Alex',
+        email: 'alex@example.com',
+      }),
+    });
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.equal(json.success, true);
+    assert.equal(json.result.score, 10);
+    assert.equal(json.result.category, 'IMPROVE');
+    assert.equal(calls.length, 1);
+
+    const formatted = formatAssessmentEmail(calls[0].assessment, calls[0].result);
+    assert.match(formatted.subject, /IMPROVE/);
+    assert.match(formatted.text, /Unclear message, Lack of trust/);
+  } finally {
+    server.close();
   }
 });
