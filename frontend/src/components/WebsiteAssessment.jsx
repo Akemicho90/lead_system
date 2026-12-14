@@ -117,9 +117,6 @@ export default function WebsiteAssessment() {
             ...prev,
             ...(parsed.answers || {}),
           }));
-          if (typeof parsed.currentStep === 'number' && parsed.currentStep >= 0 && parsed.currentStep <= 8) {
-            setCurrentStep(parsed.currentStep);
-          }
         }
       } catch {
         localStorage.removeItem(STORAGE_KEY);
@@ -135,7 +132,7 @@ export default function WebsiteAssessment() {
 
   useEffect(() => {
     if (currentStep > 0 && currentStep < 9) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ currentStep, answers }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ answers }));
     }
   }, [currentStep, answers]);
 
