@@ -1,34 +1,52 @@
 import 'dotenv/config';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express from 'express';
 import { sendLeadEmail } from './mailer.js';
 import { validateLeadPayload } from './validateLead.js';
 
-export function createApp({ dispatchEmail = sendLeadEmail } = {}) {
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const DEFAULT_FRONTEND_DIST = path.resolve(__dirname, '../../frontend/dist');
+
+export function createApp({
+  dispatchEmail = sendLeadEmail,
+  frontendDistDir = DEFAULT_FRONTEND_DIST,
+} = {}) {
   const app = express();
+  app.set('trust proxy', 1);
 
   const allowedOrigins = (process.env.ALLOWED_ORIGIN || 'http://localhost:5173')
     .split(',')
     .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
 
+  if (process.env.RENDER_EXTERNAL_URL) {
+    allowedOrigins.push(process.env.RENDER_EXTERNAL_URL.trim().replace(/\/+$/, ''));
+  }
+
   app.use(
-    cors({
-      origin(origin, callback) {
-        // Reject unknown browser origins; allow exact matches from ALLOWED_ORIGIN.
-        // Non-browser health checks (no Origin header) are allowed on /health;
-        // /api/leads strictly checks browser Origin when present.
-        if (!origin) {
-          return callback(null, true);
-        }
-        const normalized = origin.replace(/\/+$/, '');
-        if (allowedOrigins.includes(normalized)) {
-          return callback(null, true);
-        }
-        return callback(new Error(`Origin ${origin} is not allowed by CORS`));
-      },
-      methods: ['POST', 'GET', 'OPTIONS'],
-      allowedHeaders: ['Content-Type'],
+    cors((req, callback) => {
+      const origin = req.header('Origin');
+      if (!origin) {
+        return callback(null, { origin: false });
+      }
+
+      const normalized = origin.replace(/\/+$/, '');
+      const host = req.get('host');
+      const sameOrigin = host ? `${req.protocol}://${host}` : '';
+
+      if (normalized === sameOrigin || allowedOrigins.includes(normalized)) {
+        return callback(null, {
+          origin: true,
+          methods: ['POST', 'GET', 'OPTIONS'],
+          allowedHeaders: ['Content-Type'],
+        });
+      }
+
+      return callback(new Error(`Origin ${origin} is not allowed by CORS`));
     })
   );
 
@@ -63,6 +81,24 @@ export function createApp({ dispatchEmail = sendLeadEmail } = {}) {
     }
   });
 
+  const indexHtmlPath = path.join(frontendDistDir, 'index.html');
+  if (fs.existsSync(indexHtmlPath)) {
+    app.use(express.static(frontendDistDir));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api/')) {
+        return next();
+      }
+      return res.sendFile(indexHtmlPath);
+    });
+  } else {
+    app.get('/', (_req, res) => {
+      res.status(200).json({
+        status: 'ok',
+        message: 'Lead System API is live and running.',
+      });
+    });
+  }
+
   app.use((err, _req, res, _next) => {
     if (err?.message?.includes('CORS')) {
       return res.status(403).json({
@@ -85,11 +121,11 @@ export function createApp({ dispatchEmail = sendLeadEmail } = {}) {
   return app;
 }
 
-const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/'));
-if (isMain || process.env.RENDER) {
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
+if (isMain) {
   const port = Number(process.env.PORT || 3001);
   const app = createApp();
   app.listen(port, () => {
-    console.log(`Lead pass-through API listening on port ${port}`);
+    console.log(`Lead pass-through server listening on port ${port}`);
   });
 }

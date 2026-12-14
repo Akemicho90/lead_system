@@ -1,11 +1,10 @@
 services:
   - type: web
-    name: lead-system-api
+    name: lead-system
     runtime: node
     plan: free
-    rootDir: backend
-    buildCommand: npm install
-    startCommand: npm start
+    buildCommand: npm install --prefix backend && npm install --prefix frontend && npm run build --prefix frontend
+    startCommand: npm start --prefix backend
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
@@ -27,14 +26,4 @@ services:
       - key: LEAD_TO_EMAIL
         sync: false
       - key: LEAD_CC_EMAIL
-        sync: false
-
-  - type: web
-    name: lead-system-web
-    runtime: static
-    rootDir: frontend
-    buildCommand: npm install && npm run build
-    staticPublishPath: dist
-    envVars:
-      - key: VITE_API_BASE_URL
         sync: false

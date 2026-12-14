@@ -149,3 +149,39 @@ test('CORS rejects disallowed browser origins', async () => {
     server.close();
   }
 });
+
+test('POST /api/leads allows same-origin requests', async () => {
+  const app = createApp({ dispatchEmail: async () => {} });
+  const { server, baseUrl } = await startTestServer(app);
+  try {
+    const res = await fetch(`${baseUrl}/api/leads`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: baseUrl,
+      },
+      body: JSON.stringify({
+        name: 'John Smith',
+        email: 'john@company.com',
+        businessName: 'Company Inc',
+        websiteUrl: 'https://company.com',
+      }),
+    });
+    assert.equal(res.status, 201);
+  } finally {
+    server.close();
+  }
+});
+
+test('GET / serves built frontend index.html when present', async () => {
+  const app = createApp({ dispatchEmail: async () => {} });
+  const { server, baseUrl } = await startTestServer(app);
+  try {
+    const res = await fetch(`${baseUrl}/`);
+    assert.equal(res.status, 200);
+    const body = await res.text();
+    assert.match(body, /<!doctype html>/i);
+  } finally {
+    server.close();
+  }
+});
