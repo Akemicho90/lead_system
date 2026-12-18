@@ -79,53 +79,6 @@ body {
   justify-content: center;
 }
 
-/* Top-left frosted glass back icon button */
-.back-button {
-  position: fixed;
-  top: max(clamp(14px, 2.5vw, 28px), env(safe-area-inset-top));
-  left: max(clamp(14px, 2.5vw, 32px), env(safe-area-inset-left));
-  z-index: 10;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.07);
-  backdrop-filter: blur(12px) saturate(150%);
-  -webkit-backdrop-filter: blur(12px) saturate(150%);
-  color: var(--text-light);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.2s ease;
-}
-
-.back-button:hover {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(216, 251, 15, 0.45);
-  transform: translateX(-2px);
-  box-shadow:
-    0 10px 28px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
-}
-
-.back-button:active {
-  transform: translateX(-2px) scale(0.96);
-}
-
-.back-button:focus-visible {
-  outline: 2px solid var(--lime-primary);
-  outline-offset: 3px;
-}
-
 /* Concentrated glowing orb behind the bottom-left edge of the glass panel */
 .ambient-orb {
   position: absolute;
@@ -871,24 +824,10 @@ body {
 }
 
 /* Responsive layout across mobile, tablet, and short laptop screens */
-@media (max-width: 760px), (max-height: 700px) {
-  .back-button {
-    position: static;
-    align-self: flex-start;
-    margin-bottom: 12px;
-  }
-}
-
 @media (max-width: 540px) {
   .stage {
     padding-top: max(12px, env(safe-area-inset-top));
     padding-bottom: max(12px, env(safe-area-inset-bottom));
-  }
-
-  .back-button {
-    width: 36px;
-    height: 36px;
-    margin-bottom: 8px;
   }
 
   .site-footer {
@@ -914,8 +853,7 @@ body {
 
 /* Accessibility & feature fallbacks (required by glassmorphism specification) */
 @media (prefers-reduced-transparency: reduce) {
-  .lead-shell,
-  .back-button {
+  .lead-shell {
     background: #171819;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -935,7 +873,6 @@ body {
   }
 
   .lead-shell,
-  .back-button,
   .cta-button,
   .field-input {
     transition: none;
@@ -943,8 +880,7 @@ body {
 }
 
 @supports not (backdrop-filter: blur(1px)) {
-  .lead-shell,
-  .back-button {
+  .lead-shell {
     background: rgba(22, 23, 24, 0.92);
   }
 }
