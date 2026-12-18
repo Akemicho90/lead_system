@@ -22,7 +22,10 @@ export function createApp({
   const app = express();
   app.set('trust proxy', 1);
 
-  const allowedOrigins = (process.env.ALLOWED_ORIGIN || 'http://localhost:5173')
+  const allowedOrigins = (
+    process.env.ALLOWED_ORIGIN ||
+    'http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173'
+  )
     .split(',')
     .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
@@ -42,7 +45,11 @@ export function createApp({
       const host = req.get('host');
       const sameOrigin = host ? `${req.protocol}://${host}` : '';
 
-      if (normalized === sameOrigin || allowedOrigins.includes(normalized)) {
+      if (
+        allowedOrigins.includes('*') ||
+        normalized === sameOrigin ||
+        allowedOrigins.includes(normalized)
+      ) {
         return callback(null, {
           origin: true,
           methods: ['POST', 'GET', 'OPTIONS'],
