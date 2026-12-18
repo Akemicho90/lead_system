@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
-const STRATEGY_CALL_URL = (import.meta.env.VITE_STRATEGY_CALL_URL || '').trim();
-const CONTACT_EMAIL = (import.meta.env.VITE_CONTACT_EMAIL || 'ichoakem2@gmail.com').trim();
 const STORAGE_KEY = 'website_reality_check_progress_v2';
 
 const INITIAL_ANSWERS = {
@@ -245,10 +243,6 @@ export default function WebsiteAssessment() {
       setIsSlowRequest(false);
     }
   }
-
-  const strategyCallHref =
-    STRATEGY_CALL_URL ||
-    `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Strategy Call — Website Reality Check')}`;
 
   return (
     <div className="assessment-container">
@@ -657,19 +651,6 @@ export default function WebsiteAssessment() {
             Your submission has been received. I&apos;ll review your website and send my findings to
             your email. Keep an eye on your inbox.
           </p>
-
-          <div className="final-cta-card">
-            <h3 className="final-cta-heading">Your website deserves a closer look.</h3>
-            <p className="final-cta-copy">Let&apos;s find the right way forward.</p>
-            <a
-              className="cta-button cta-link"
-              href={strategyCallHref}
-              target={STRATEGY_CALL_URL ? '_blank' : undefined}
-              rel={STRATEGY_CALL_URL ? 'noreferrer' : undefined}
-            >
-              Book a Strategy Call
-            </a>
-          </div>
 
           <button type="button" className="secondary-button" onClick={handleReset}>
             Submit another website
