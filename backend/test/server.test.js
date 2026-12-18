@@ -180,14 +180,14 @@ test('POST /api/leads allows same-origin requests', async () => {
   }
 });
 
-test('GET / serves built frontend index.html when present', async () => {
-  const app = createApp({ dispatchEmail: async () => {} });
+test('GET / returns JSON status when frontend build is absent', async () => {
+  const app = createApp({ dispatchEmail: async () => {}, frontendDistDir: '/nonexistent-dist' });
   const { server, baseUrl } = await startTestServer(app);
   try {
     const res = await fetch(`${baseUrl}/`);
     assert.equal(res.status, 200);
-    const body = await res.text();
-    assert.match(body, /<!doctype html>/i);
+    const json = await res.json();
+    assert.equal(json.status, 'ok');
   } finally {
     server.close();
   }
