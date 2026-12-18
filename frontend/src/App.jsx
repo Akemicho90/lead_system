@@ -19,7 +19,9 @@ export default function App() {
 
   return (
     <div className="stage">
-      <div className="ambient-orb" aria-hidden="true" />
+      <div className="stage-backdrop" aria-hidden="true">
+        <div className="ambient-orb" />
+      </div>
 
       <button
         type="button"
