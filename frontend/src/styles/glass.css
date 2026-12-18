@@ -34,11 +34,17 @@ body {
 .stage {
   position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: clamp(20px, 4vw, 48px) clamp(20px, 4vw, 48px) 22px;
-  overflow: hidden;
+  padding:
+    max(clamp(14px, 2.6vh, 36px), env(safe-area-inset-top))
+    max(clamp(14px, 3vw, 40px), env(safe-area-inset-right))
+    max(clamp(14px, 2.2vh, 24px), env(safe-area-inset-bottom))
+    max(clamp(14px, 3vw, 40px), env(safe-area-inset-left));
+  overflow-x: clip;
   background: radial-gradient(
       circle at 12% 96%,
       rgba(202, 238, 0, 0.56) 0%,
@@ -65,11 +71,12 @@ body {
 /* Top-left frosted glass back icon button */
 .back-button {
   position: fixed;
-  top: clamp(16px, 3vw, 28px);
-  left: clamp(16px, 3vw, 32px);
+  top: max(clamp(14px, 2.5vw, 28px), env(safe-area-inset-top));
+  left: max(clamp(14px, 2.5vw, 32px), env(safe-area-inset-left));
   z-index: 10;
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
   border-radius: 9999px;
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.07);
@@ -146,10 +153,10 @@ body {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 540px;
+  max-width: min(560px, 100%);
   display: flex;
   flex-direction: column;
-  border-radius: 26px;
+  border-radius: clamp(18px, 2.5vw, 26px);
   overflow: hidden;
   isolation: isolate;
   transform: translateZ(0);
@@ -265,7 +272,7 @@ body {
   z-index: 4;
   background: transparent;
   color: var(--text-light);
-  padding: 34px 34px;
+  padding: clamp(20px, 3.2vh, 32px) clamp(18px, 3.5vw, 32px);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -292,7 +299,7 @@ body {
 
 .form-title {
   margin: 0 0 8px;
-  font-size: clamp(1.5rem, 2.4vw, 1.85rem);
+  font-size: clamp(1.35rem, 3.2vw, 1.85rem);
   font-weight: 500;
   letter-spacing: -0.025em;
   line-height: 1.15;
@@ -302,8 +309,8 @@ body {
 }
 
 .form-subtitle {
-  margin: 0 0 22px;
-  font-size: 0.9rem;
+  margin: 0 0 clamp(14px, 2.2vh, 22px);
+  font-size: clamp(0.86rem, 1.8vw, 0.92rem);
   font-weight: 400;
   line-height: 1.45;
   color: rgba(248, 250, 252, 0.72);
@@ -598,7 +605,7 @@ body {
 
 .assess-question {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: clamp(1.08rem, 2.4vw, 1.25rem);
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.28;
@@ -637,9 +644,11 @@ body {
   background: rgba(255, 255, 255, 0.05);
   color: rgba(248, 250, 252, 0.9);
   font-family: inherit;
-  font-size: 0.88rem;
+  font-size: clamp(0.84rem, 1.6vw, 0.88rem);
   font-weight: 400;
-  padding: 12px 14px;
+  line-height: 1.32;
+  overflow-wrap: break-word;
+  padding: clamp(10px, 1.35vh, 12px) 14px;
   border-radius: 10px;
   cursor: pointer;
   transition:
@@ -766,7 +775,7 @@ body {
 .landing-flow {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: clamp(14px, 2.2vh, 20px);
 }
 
 .hero-microcopy {
@@ -862,9 +871,9 @@ body {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 540px;
-  margin-top: 24px;
-  padding-top: 14px;
+  max-width: min(560px, 100%);
+  margin-top: clamp(14px, 2.2vh, 24px);
+  padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   text-align: center;
   display: flex;
@@ -879,14 +888,45 @@ body {
   color: rgba(248, 250, 252, 0.86);
 }
 
-/* Responsive mobile layout */
+/* Responsive layout across mobile, tablet, and short laptop screens */
+@media (max-width: 760px), (max-height: 700px) {
+  .back-button {
+    position: static;
+    align-self: flex-start;
+    margin-bottom: 12px;
+  }
+}
+
 @media (max-width: 540px) {
   .stage {
-    padding-top: 76px;
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
   }
 
-  .form-panel {
-    padding: 26px 22px;
+  .back-button {
+    width: 36px;
+    height: 36px;
+    margin-bottom: 8px;
+  }
+
+  .site-footer {
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+
+  .field-input {
+    font-size: 16px;
+  }
+
+  .assess-actions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 360px) {
+  .assess-btn-back,
+  .assess-btn-next {
+    flex: 1 1 100%;
   }
 }
 

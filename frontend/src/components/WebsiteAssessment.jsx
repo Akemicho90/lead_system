@@ -457,7 +457,7 @@ export default function WebsiteAssessment() {
       {currentStep === 5 && (
         <div className="assess-step">
           <h2 className="assess-question">How would you describe your current website?</h2>
-          <div className="option-list" role="radiogroup" aria-label="Current website state">
+          <div className="option-list option-list--grid" role="radiogroup" aria-label="Current website state">
             {CURRENT_STATES.map((option) => (
               <button
                 key={option}
@@ -527,7 +527,7 @@ export default function WebsiteAssessment() {
       {currentStep === 7 && (
         <div className="assess-step">
           <h2 className="assess-question">When would you like to address this?</h2>
-          <div className="option-list" role="radiogroup" aria-label="Timeline">
+          <div className="option-list option-list--grid" role="radiogroup" aria-label="Timeline">
             {TIMELINES.map((option) => (
               <button
                 key={option}
